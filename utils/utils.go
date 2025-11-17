@@ -104,18 +104,18 @@ func SendRequest(data interface{}, nagFunction string, nagURL string) map[string
 	return response
 }
 
-// PadNumber pads a number with leading zeros to number less than 10
-func PadNumber(number int) string {
+// padNumber pads a number with leading zeros to number less than 10
+func padNumber(number int) string {
 	if number < 10 {
 		return fmt.Sprintf("0%d", number)
 	}
 	return fmt.Sprintf("%d", number)
 }
 
-// Generate formatted timestamp in the format YYYY-MM-DD-HH:MM:SS
+// GetFormattedTimestamp generates formatted timestamp in the format YYYY:MM:DD-HH:mm:ss
 func GetFormattedTimestamp() string {
-	t := time.Now()
-	return fmt.Sprintf("%d:%s:%s-%s:%s:%s", t.Year(), PadNumber(int(t.Month())), PadNumber(t.Day()), PadNumber(t.Hour()), PadNumber(t.Minute()), PadNumber(t.Second()))
+	t := time.Now().UTC()
+	return fmt.Sprintf("%d:%s:%s-%s:%s:%s", t.Year(), padNumber(int(t.Month())), padNumber(t.Day()), padNumber(t.Hour()), padNumber(t.Minute()), padNumber(t.Second()))
 }
 
 // ECSignature defines the structure for DER encoded signature
@@ -196,10 +196,15 @@ func HexFix(word interface{}) string {
 	}
 }
 
-// Sha256 calculates the SHA-256 hash of a string
-func Sha256(data string) string {
+// HashString calculates the SHA-256 hash of a string
+func HashString(data string) string {
 	hash := sha256.Sum256([]byte(data))
 	return hex.EncodeToString(hash[:])
+}
+
+// Sha256 is an alias for HashString for backward compatibility
+func Sha256(data string) string {
+	return HashString(data)
 }
 
 func bytesToHex(b []byte) string {
@@ -272,7 +277,7 @@ func GetPublicKey(privateKey string) string {
 
 func GetKeysFromString(seedPhrase string) (map[string]string, error) {
 	// Generate private key using RFC 6979
-	hashHex := Sha256(seedPhrase)
+	hashHex := HashString(seedPhrase)
 	hash, err := hex.DecodeString(hashHex)
 	if err != nil {
 		return nil, err
@@ -288,7 +293,7 @@ func GetKeysFromString(seedPhrase string) (map[string]string, error) {
 	publicKeyDER := publicKey.SerializeUncompressed()
 
 	// Generate address from public key
-	addressDER := Sha256(bytesToHex(publicKey.SerializeUncompressed()))
+	addressDER := HashString(bytesToHex(publicKey.SerializeUncompressed()))
 
 	// Create a map to hold the results
 	result := map[string]string{
